@@ -2,9 +2,9 @@ import { configureStore } from '@reduxjs/toolkit'
 import counterSlice from './todo'
 
 export const store = configureStore({
-reducer: {
-    counter: counterSlice
-}
+  reducer: {
+    todo: counterSlice
+  }
 })
 
 // Infer the `RootState`, `AppDispatch`, and `AppStore` types from the store itself

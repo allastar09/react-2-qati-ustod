@@ -1,125 +1,54 @@
-import { useEffect, useState } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
-import type { RootState} from './store'
-import { addDo, deleteUser, getData, getUsers, put } from './todo'
+import {  useAtom, useStore } from 'jotai'
+import { animeAtom } from './jotai'
+import { useBear } from './zustand'
+import { addUser, dataRedux } from './todo'
+import { useState } from 'react'
+import {useDispatch} from 'react-redux'
 
 const App = () => {
+  const [dataAtom] = useAtom(animeAtom)
+  const dataZus = useBear((state) => state.dataBears)
+  const dataRed = dataRedux
+
+  const atomList = Array.isArray(dataAtom) ? dataAtom : []
+
+  const [data, setData] = useState(atomList)
+
   const dispatch = useDispatch()
 
-  const {data, users} = useSelector((state: RootState) => state.todo)
+  const dataAll = data.map(el => {
+    const a1 = dataZus.find((e) => e.id === el.id)
+    const a2 = dataRed.find((e) => e.id === el.id)
 
-  const [editId, setEditId] = useState(null)
-  const [editName, setEditName] = useState('')
-  const [editDescription, setEditDescription] = useState('')
-  const [editUserId, setEditUserId] = useState('')
+    return {...a1,...a2,...el,}
+  })
 
-
-  useEffect(() => {
-  dispatch(getData())
-  dispatch(getUsers())
-}, [dispatch])
-
-const handleSubmit = (e)=>{
-  e.preventDefault()
-
-  const formData = new FormData()
-  formData.append('images', e.target.images.files[0])
-  formData.append('name', e.target.name.value)
-  formData.append('description', e.target.description.value)
-  formData.append('userId', e.target.userId.value)
-  dispatch(addDo(formData))
+const deleteUser = (id) => {
+  setData(prev => prev.filter(el => el.id !== id))
 }
 
-const handleEdit = (user) => {
-    setEditId(user.id)
-    setEditName(user.name)
-    setEditDescription(user.description)
-    setEditUserId(String(user.userId))
-  }
+const subAdd = (e)=>{
+  e.preventDefault()
+  const formData = new FormData()
+  formData.append('name',e.target.name.value )
+  formData.append('age', e.target.age.value)
 
-
-  const handleUpdate = (e) => {
-    e.preventDefault()
-
-    const formData = new FormData()
-    const file = e.target.images.files[0]
-
-    formData.append('images', file)
-    formData.append('name', editName)
-    formData.append('description', editDescription)
-    formData.append('userId', editUserId)
-
-    dispatch(put({id: editId,users: formData}))
-
-    setEditId(null)
-    setEditName('')
-    setEditDescription('')
-    setEditUserId('')
-    e.target.reset()
-  }
+  dispatch(addUser(formData))
+}
 
 
   return (
     <div>
-      <h1>Users</h1>
-
-      <form action="" onSubmit={handleSubmit}>
-        <input type="file" name="images" />
-        <input type="text" name='name' />
-        <input type="text" name='description'/>
-        <select name="userId" id="">
-          {
-            users.map(el=>{
-              return <option value={el.id}>
-                {el.name}
-              </option>
-            })
-          }
-        </select>
-        <button type='submit'>add</button>
-      </form>
-
-
-      <form onSubmit={handleUpdate}>
-        <input type="file" name="images" />
-
-        <input
-          type="text"
-          value={editName}
-          onChange={(e) => setEditName(e.target.value)}
-          placeholder="Name"
-        />
-
-        <input
-          type="text"
-          value={editDescription}
-          onChange={(e) => setEditDescription(e.target.value)}
-          placeholder="Description"
-        />
-
-        <select
-          value={editUserId}
-          onChange={(e) => setEditUserId(e.target.value)}
-        >
-          <option value="">Select user</option>
-
-          {users.map(el => (
-            <option key={el.id} value={el.id}>
-              {el.name}
-            </option>
-          ))}
-        </select>
-
-        <button type="submit" disabled={editId === null}>
-          Save Edit
-        </button>
-      </form>
-
-      {data.map((user) => (
-        <div key={user.id}>
-          <h2>{user.name}</h2>
-          <button onClick={()=> dispatch(deleteUser(user.id))}>Delete</button>
-          <button onClick={()=> handleEdit(user )}>Edit </button>
+     <form action="" onSubmit={subAdd}>
+       <input type="text" name='name' className='border'/>
+         <input type="text" name = 'age' className='border'/>
+         <input type="text" name='desc' className='border'/>
+         <button type='submit'>Add +</button>
+     </form>
+      {dataAll.map((el) => (
+        <div key={el.key}>
+         <h1>{el.name}</h1>
+         <button onClick={()=> deleteUser(el.id)}>Delete</button>
         </div>
       ))}
     </div>

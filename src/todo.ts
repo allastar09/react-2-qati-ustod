@@ -1,40 +1,56 @@
-import { createSlice } from '@reduxjs/toolkit'
-import type { PayloadAction } from '@reduxjs/toolkit'
+import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
 import type { RootState } from './store'
-
+export const api = 'https://to-dos-api.softclub.tj/api/todos'
 
 // Define a type for the slice state
 export interface CounterState {
-  value: number
+  value: number,
 }
 
 // Define the initial state using that type
 const initialState: CounterState = {
-  value: 5
+  value: 10,
 }
+
+export const dataRedux = [
+    {
+      id: 1,
+      name: 'Alijon',
+      age: 19
+    },
+    {
+      id: 2,
+      name: 'Qurbon',
+      age: 16
+    },
+    {
+      id: 3,
+      name: 'Muhammad',
+      age: 21
+    }
+]
 
 export const counterSlice = createSlice({
   name: 'counter',
-
-  initialState,
-
+  initialState:{},
   reducers: {
-    increment: state => {
-    
-      state.value += 1
-    },
-    decrement: state => {
-      state.value -= 1
-    },
-
-    incrementByAmount: (state, action: PayloadAction<number>) => {
-      state.value += action.payload
+    addUser:(state, action)=>{
+      state.dataRedux.push(action.payload)
     }
+  },
+  extraReducers: (builder)=>{
+    // builder
+    // .addCase(getData.fulfilled, (state, action)=>{
+    //   state.data = action.payload.data
+    // })
+    // .addCase(getUsers.fulfilled, (state, action) => {
+    //     state.users = action.payload.data
+    //   })
   }
 })
 
 // Action creators are generated for each case reducer function
-export const { increment, decrement, incrementByAmount } = counterSlice.actions
+export const {addUser} = counterSlice.actions
 
 // Other code such as selectors can use the imported `RootState` type
 export const selectCount = (state: RootState) => state.counter.value

@@ -1,129 +1,126 @@
-import { useEffect, useState } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
-import type { RootState} from './store'
-import { addDo, deleteUser, getData, getUsers, put } from './todo'
+
+import {
+  useDeleteUserMutation,
+  useGetUserQuery,
+  useAddUserMutation,
+  useGetUsersQuery
+} from "./to-dost-list";
+
+import { useState } from "react";
 
 const App = () => {
-  const dispatch = useDispatch()
+  const { data, refetch } = useGetUserQuery(null);
 
-  const {data, users} = useSelector((state: RootState) => state.todo)
+  const [deleteData] = useDeleteUserMutation();
+  const [addData] = useAddUserMutation();
 
-  const [editId, setEditId] = useState(null)
-  const [editName, setEditName] = useState('')
-  const [editDescription, setEditDescription] = useState('')
-  const [editUserId, setEditUserId] = useState('')
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [image, setImage] = useState(null);
 
+  const {data: user} = useGetUsersQuery(null)
 
-  useEffect(() => {
-  dispatch(getData())
-  dispatch(getUsers())
-}, [dispatch])
+  const handleAdd = async (e) => {
+    e.preventDefault();
 
-const handleSubmit = (e)=>{
-  e.preventDefault()
+    if (!image) {
+      console.log('slect')
+      return;
+    }
 
-  const formData = new FormData()
-  formData.append('images', e.target.images.files[0])
-  formData.append('name', e.target.name.value)
-  formData.append('description', e.target.description.value)
-  formData.append('userId', e.target.userId.value)
-  dispatch(addDo(formData))
-}
+    const formData = new FormData();
 
-const handleEdit = (user) => {
-    setEditId(user.id)
-    setEditName(user.name)
-    setEditDescription(user.description)
-    setEditUserId(String(user.userId))
-  }
+    formData.append("name", name);
+    formData.append("description", description);
+    formData.append("userId", e.target.userid.value);
+    formData.append("images", image);
 
+    try {
+      await addData(formData)
 
-  const handleUpdate = (e) => {
-    e.preventDefault()
+      setName("");
+      setDescription("");
+      setImage(null);
 
-    const formData = new FormData()
-    const file = e.target.images.files[0]
+      e.target.reset();
+      refetch();
 
-    formData.append('images', file)
-    formData.append('name', editName)
-    formData.append('description', editDescription)
-    formData.append('userId', editUserId)
+    } catch (error) {
+      console.log("POST ERROR:", error);
+    }
+  };
 
-    dispatch(put({id: editId,users: formData}))
-
-    setEditId(null)
-    setEditName('')
-    setEditDescription('')
-    setEditUserId('')
-    e.target.reset()
-  }
-
+  const handleDelete = async (id) => {
+    try {
+      await deleteData(id)
+      refetch();
+    } catch (error) {
+      console.log(error);
+    }
+  };
 
   return (
-    <div>
-      <h1>Users</h1>
+   <div className="max-w-xl mx-auto p-6">
+  <h1 className="text-2xl font-bold mb-4">Todo List</h1>
 
-      <form action="" onSubmit={handleSubmit}>
-        <input type="file" name="images" />
-        <input type="text" name='name' />
-        <input type="text" name='description'/>
-        <select name="userId" id="">
-          {
-            users.map(el=>{
-              return <option value={el.id}>
-                {el.name}
-              </option>
-            })
-          }
-        </select>
-        <button type='submit'>add</button>
-      </form>
+  <form onSubmit={handleAdd} className="flex flex-col gap-3 mb-6">
+    <input
+      className="border rounded-lg p-2"
+      type="text"
+      placeholder="Name"
+      value={name}
+      onChange={(e) => setName(e.target.value)}
+      required
+    />
 
+    <input
+      className="border rounded-lg p-2"
+      type="text"
+      placeholder="Description"
+      value={description}
+      onChange={(e) => setDescription(e.target.value)}
+      required
+    />
 
-      <form onSubmit={handleUpdate}>
-        <input type="file" name="images" />
+    <input
+      className="border rounded-lg p-2"
+      type="file"
+      name="file"
+      onChange={(e) => setImage(e.target.files[0])}
+      required
+    />
 
-        <input
-          type="text"
-          value={editName}
-          onChange={(e) => setEditName(e.target.value)}
-          placeholder="Name"
-        />
+    <select name="userid" id="">
+      {
+        user?.data?.map(el=>{
+          return <option value={el.id}>
+            {el.name}
+          </option>
+        })
+      }
+    </select>
 
-        <input
-          type="text"
-          value={editDescription}
-          onChange={(e) => setEditDescription(e.target.value)}
-          placeholder="Description"
-        />
+    <button className="bg-blue-600 text-white rounded-lg p-2 hover:bg-blue-700">
+      Add Todo
+    </button>
 
-        <select
-          value={editUserId}
-          onChange={(e) => setEditUserId(e.target.value)}
-        >
-          <option value="">Select user</option>
+  </form>
 
-          {users.map(el => (
-            <option key={el.id} value={el.id}>
-              {el.name}
-            </option>
-          ))}
-        </select>
+  {data?.data?.map((el) => (
+    <div key={el.id} className="border rounded-lg p-4 mb-3">
+      <h2 className="font-bold text-lg">{el.name}</h2>
+      <p className="text-gray-600">{el.description}</p>
 
-        <button type="submit" disabled={editId === null}>
-          Save Edit
-        </button>
-      </form>
-
-      {data.map((user) => (
-        <div key={user.id}>
-          <h2>{user.name}</h2>
-          <button onClick={()=> dispatch(deleteUser(user.id))}>Delete</button>
-          <button onClick={()=> handleEdit(user )}>Edit </button>
-        </div>
-      ))}
+      <button
+        onClick={() => handleDelete(el.id)}
+        className="bg-red-600 text-white px-4 py-2 rounded-lg mt-3 hover:bg-red-700"
+      >
+        Delete
+      </button>
     </div>
-  )
-}
+  ))}
+</div>
+  );
+};
 
-export default App
+export default App;
